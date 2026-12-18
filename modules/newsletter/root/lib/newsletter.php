@@ -136,7 +136,10 @@ function newsletter_signup(string $email, string $lang): string
         return 'invalid';
     }
     $limit = ratelimit_check(NEWSLETTER_RATE_SCOPE, client_bucket(), NEWSLETTER_RATE_MAX, NEWSLETTER_RATE_WINDOW);
-    if (!$limit['allowed']) {
+    // A storage fault (error) is not a visitor's doing: let the signup
+    // through rather than tell them they tried too often. It still needs
+    // the emailed confirmation, and ratelimit_check() has logged the fault.
+    if (!$limit['allowed'] && !$limit['error']) {
         return 'throttled';
     }
 

@@ -92,7 +92,14 @@ foreach ($host_cases as $host => $expected) {
         $fail('host', "Host: $host gives " . site_url() . ", expected $expected");
     }
 }
-unset($_SERVER['HTTP_HOST']);
+// Through a proxy (X-Forwarded-For present) a loopback Host is a visitor's
+// invention, not development.
+$_SERVER['HTTP_HOST'] = 'localhost';
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.9';
+if (site_url() !== $configured) {
+    $fail('host', 'Host: localhost through a proxy gives ' . site_url() . ", expected $configured");
+}
+unset($_SERVER['HTTP_HOST'], $_SERVER['HTTP_X_FORWARDED_FOR']);
 
 // X-Forwarded-Proto counts only from a declared hop.
 $_SERVER['HTTP_X_FORWARDED_PROTO'] = 'https';

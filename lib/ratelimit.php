@@ -28,20 +28,23 @@ declare(strict_types=1);
  * read the same count and all got through — 50 simultaneous admin logins
  * against a limit of 5.
  *
- * @return array{allowed:bool,remaining:int,retry_after:int,count:int}
+ * @return array{allowed:bool,remaining:int,retry_after:int,count:int,error:bool}
  */
 function ratelimit_check(string $scope, string $key, int $max_attempts, int $window_seconds): array
 {
     $now   = time();
     $state = ['count' => 0, 'window_start' => $now];
 
-    $handle = fopen(ratelimit_file($scope, $key), 'c+');
+    $handle = @fopen(ratelimit_file($scope, $key), 'c+');
     if ($handle === false) {
-        // Cannot record the attempt, so cannot limit it. Refuse rather than
-        // wave everything through: an unwritable _logs/ must not quietly
-        // disable every login limit on the site.
-        error_log("ratelimit: cannot open state for scope $scope — refusing");
-        return ['allowed' => false, 'remaining' => 0, 'retry_after' => $window_seconds, 'count' => 0];
+        // Cannot record the attempt, so cannot limit it. Reported as an
+        // ERROR, never as "limit reached": a storage fault is not abuse, and
+        // a caller that counted it as one would escalate a disk problem into
+        // permanent blocks of real visitors. Each caller decides: the admin
+        // login refuses (an unlimited password guess is worse than a closed
+        // door), a form lets the submission through.
+        error_log("ratelimit: cannot open state for scope $scope — check that _logs/ is writable");
+        return ['allowed' => false, 'remaining' => 0, 'retry_after' => 0, 'count' => 0, 'error' => true];
     }
 
     try {
@@ -76,6 +79,7 @@ function ratelimit_check(string $scope, string $key, int $max_attempts, int $win
         'remaining'   => max(0, $max_attempts - $state['count']),
         'retry_after' => $allowed ? 0 : max(0, $state['window_start'] + $window_seconds - $now),
         'count'       => $state['count'],
+        'error'       => false,
     ];
 }
 

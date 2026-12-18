@@ -88,10 +88,11 @@ function admin_session_start(): void
         'path'     => admin_base_path(),
         'httponly' => true,
         'samesite' => 'Strict',
-        // Secure only when the request actually arrived over TLS — set
-        // unconditionally, a developer on plain http://localhost could never
-        // log in.
-        'secure'   => request_is_https(),
+        // Secure everywhere except plain-HTTP development on localhost. It
+        // used to follow request_is_https() alone, which is false whenever a
+        // TLS proxy is not declared in config/trusted-hops.php — the cookie
+        // then lost Secure in production without any sign.
+        'secure'   => request_is_https() || !site_host_is_loopback(strtolower(request_string($_SERVER, 'HTTP_HOST'))),
     ]);
     session_name('agentsite_admin_sid');
     session_start();
@@ -119,7 +120,8 @@ function admin_is_authenticated(): bool
 }
 
 /**
- * Attempt a login. Returns 'ok', 'bad' (wrong password) or 'throttled'.
+ * Attempt a login. Returns 'ok', 'bad' (wrong password), 'throttled', or
+ * 'unavailable' (the rate-limit state cannot be written — a server fault).
  * Rate limiting uses the core primitive, so the form module and this one
  * share a single implementation of "N attempts per window".
  */
@@ -128,6 +130,13 @@ function admin_attempt_login(string $password): string
     $ip     = client_ip();      // logged as the visitor's own address
     $bucket = client_bucket();  // counted per /64 for IPv6 — see lib/request.php
     $limit  = ratelimit_check(ADMIN_RATE_SCOPE, $bucket, ADMIN_LOGIN_ATTEMPTS, ADMIN_LOGIN_WINDOW);
+    if ($limit['error']) {
+        // The limit cannot be kept, so no password is tried: refusing is
+        // safer than unlimited guesses. Said as what it is, not "too many
+        // attempts" — the owner has to fix the server, not wait.
+        admin_log('login refused: rate-limit state unavailable', $ip);
+        return 'unavailable';
+    }
     if (!$limit['allowed']) {
         admin_log('login throttled', $ip);
         return 'throttled';

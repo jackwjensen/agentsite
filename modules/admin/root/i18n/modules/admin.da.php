@@ -14,5 +14,7 @@ return [
     'admin_error_password'  => 'Forkert adgangskode.',
     'admin_error_throttled' => 'For mange forsøg. Vent et par minutter og prøv igen.',
     'admin_error_csrf'      => 'Din session udløb. Prøv venligst igen.',
+    'admin_error_logout_csrf' => 'Du er stadig logget ind: log ud-formularen var udløbet (måske fra en anden fane). Tryk på Log ud igen.',
+    'admin_error_unavailable' => 'Login er ikke muligt: serveren kan ikke registrere loginforsøg. Ejeren af sitet skal gøre mappen _logs/ skrivbar (se serverens log). Det hjælper ikke at prøve igen før da.',
     'admin_prune_overdue'   => 'Kontaktformularens oprydning har ikke kørt i mere end to dage, så gemte henvendelser opbevares længere end jeres privatlivspolitik siger. Sæt den op som et dagligt cron-job:',
 ];

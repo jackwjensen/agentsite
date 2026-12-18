@@ -184,7 +184,7 @@ function spam_quarantine(string $ip, string $reason, array $submitted): void
     // addresses could write files until the disk is full. The first record
     // over the ceiling is logged, so a flood is visible rather than silent.
     $ceiling = ratelimit_check(SPAM_RATE_SCOPE . '-quarantine', 'site', SPAM_QUARANTINE_MAX_PER_HOUR, 3600);
-    if (!$ceiling['allowed']) {
+    if (!$ceiling['allowed'] && !$ceiling['error']) {
         if ($ceiling['count'] === SPAM_QUARANTINE_MAX_PER_HOUR + 1) {
             error_log('spam: quarantine ceiling of ' . SPAM_QUARANTINE_MAX_PER_HOUR
                 . '/hour reached — further blocked submissions this hour are not recorded');
@@ -297,7 +297,10 @@ function spam_ratelimit_check(string $ip): array
     $window = SPAM_RATE_TIERS[min($offenses, count(SPAM_RATE_TIERS) - 1)];
     $result = ratelimit_check(SPAM_RATE_SCOPE, $ip, SPAM_RATE_ALLOWANCE, $window);
 
-    if ($result['allowed']) {
+    // A storage fault is not an offense: counting it as one would climb the
+    // ladder to a permanent block of a real visitor because of a disk
+    // problem. The submission goes through; ratelimit_check() has logged it.
+    if ($result['allowed'] || $result['error']) {
         return ['allowed' => true, 'block' => false];
     }
 

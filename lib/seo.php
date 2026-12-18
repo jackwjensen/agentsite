@@ -24,7 +24,8 @@ declare(strict_types=1);
  *
  * **The Host header is the visitor's to write**, so it is believed only when
  * it names a host this site already knows: the host of `site.url`, a
- * loopback address (development on localhost:8080), or one listed in the
+ * loopback address reached directly, without a proxy (development on
+ * localhost:8080), or one listed in the
  * SITE_HOSTS environment variable (a staging copy). Anything else gets
  * `site.url`. Until 2026-12-18 every Host was believed, so a request with
  * `Host: attacker.test` produced canonical URLs, a sitemap, feeds and —
@@ -49,23 +50,17 @@ function site_url(): string
         ));
     }
 
+    // A loopback Host is development only on a DIRECT connection. Through a
+    // reverse proxy (which adds X-Forwarded-For) a visitor could otherwise
+    // send `Host: localhost` and make production emit http://localhost URLs.
+    $direct_loopback = site_host_is_loopback($host) && request_forwarded_hops() === [];
+
     // The configured host itself, or any host not known: site.url as written
     // (its scheme included — it is the canonical answer).
-    if (!in_array($host, $known, true) && !site_host_is_loopback($host)) {
+    if (!in_array($host, $known, true) && !$direct_loopback) {
         return $configured;
     }
     return (request_is_https() ? 'https' : 'http') . '://' . $host;
-}
-
-/** localhost, 127.0.0.0/8 or [::1], with or without a port. */
-function site_host_is_loopback(string $host): bool
-{
-    $name = preg_replace('/:\d+$/', '', $host);
-    if ($name === 'localhost' || $name === '[::1]') {
-        return true;
-    }
-    return filter_var($name, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false
-        && str_starts_with($name, '127.');
 }
 
 /** Turn a path (or already-absolute URL) into a full URL. */

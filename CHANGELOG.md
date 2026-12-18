@@ -57,10 +57,13 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   `Host` as sent, so a request with `Host: attacker.test` got canonical
   URLs, the sitemap, feeds and newsletter confirmation links — with a valid
   signed token — on the attacker's domain, and a shared cache could keep the
-  poisoned copy. It now uses `site.url` unless the Host is localhost or
-  listed in the new `SITE_HOSTS` variable (for a staging copy).
+  poisoned copy. It now uses `site.url` unless the Host is listed in the new
+  `SITE_HOSTS` variable (for a staging copy) or is localhost on a direct
+  connection (development; through a proxy, `Host: localhost` is ignored).
   `X-Forwarded-Proto` is believed only from a hop declared in
-  `config/trusted-hops.php`, like `X-Forwarded-For`. **Existing sites:**
+  `config/trusted-hops.php`, like `X-Forwarded-For`, and the admin session
+  cookie is `Secure` on every host but localhost, so an undeclared TLS proxy
+  can no longer cost it the flag. **Existing sites:**
   make sure `site.url` is your real domain; add `SITE_HOSTS=` to `.env` if a
   staging copy runs on another host.
 - **Rate limits could be dodged over IPv6, or by a parallel burst.** Every
@@ -70,8 +73,11 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   and the blocklist now count IPv6 per /64 (`request_address_bucket()`,
   `client_bucket()`). `ratelimit_check()` also read, incremented and wrote
   its counter as three steps, so simultaneous requests all read the same
-  count; it now holds one lock across all three, and refuses (rather than
-  allows) when it cannot open its state file. The contact-form quarantine
+  count; it now holds one lock across all three. When it cannot open its
+  state file it reports an error instead of a count: the admin login then
+  refuses with a message saying the server cannot record attempts (no
+  unlimited guessing), while the contact form and newsletter let the visitor
+  through and never count the fault as abuse. The contact-form quarantine
   is capped at 200 records an hour. **Existing sites:** pull, and
   re-install admin, contact-form and newsletter if you use them.
 - **`APP_DEBUG=false` meant on.** Modules tested `getenv('APP_DEBUG')` for

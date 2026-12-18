@@ -278,6 +278,17 @@ function request_header(string $server_key, int $max_length = REQUEST_HEADER_MAX
     return is_string($value) ? mb_substr($value, 0, $max_length) : '';
 }
 
+/** A Host value naming localhost, 127.0.0.0/8 or [::1], with or without a port. */
+function site_host_is_loopback(string $host): bool
+{
+    $name = preg_replace('/:\d+$/', '', $host);
+    if ($name === 'localhost' || $name === '[::1]') {
+        return true;
+    }
+    return filter_var($name, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false
+        && str_starts_with($name, '127.');
+}
+
 /**
  * Whether APP_DEBUG is on. Parsed as a boolean, so `false`, `off`, `no` and
  * `0` mean off: a plain truthiness test read every non-empty string as ON,

@@ -59,9 +59,11 @@ Until a hash exists, the login page says so and no password will work.
 
 ## How it is protected
 
-- **Session cookie**: `HttpOnly`, `SameSite=Strict`, and `Secure` whenever the
-  request actually arrived over TLS (checked through the proxy header, so a
-  developer on plain `http://localhost` can still sign in).
+- **Session cookie**: `HttpOnly`, `SameSite=Strict`, and `Secure` on every
+  host except `localhost`/`127.x`, so a developer on plain
+  `http://localhost` can still sign in while production never depends on a
+  proxy header to get the flag. (A plain-HTTP staging copy on another host
+  cannot sign in — serve it over TLS.)
 - **Session id is regenerated on login**, so an id planted before sign-in
   cannot become an authenticated one.
 - **Two timeouts**: one hour idle, twelve hours absolute.

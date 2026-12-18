@@ -26,11 +26,19 @@ $pages        = admin_pages();
 // A POST with the CSRF token, never a GET: a plain link let any page the
 // owner visited log them out with an <a> or a redirect. A GET to the logout
 // URL falls through and gets the same 404 as any unknown admin page.
-$is_post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-if ($admin_slug === 'logout' && $is_post && admin_csrf_valid(request_string($_POST, 'csrf'))) {
-    admin_logout();
-    header('Location: ' . admin_url(), true, 303);
-    exit;
+$is_post      = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+$admin_error  = '';
+if ($admin_slug === 'logout' && $is_post) {
+    if (admin_csrf_valid(request_string($_POST, 'csrf'))) {
+        admin_logout();
+        header('Location: ' . admin_url(), true, 303);
+        exit;
+    }
+    // A stale token (a second tab, an expired form): stay signed in, but
+    // say so on the dashboard rather than leave the owner believing they
+    // signed out of a shared machine.
+    $admin_error = t('admin_error_logout_csrf');
+    $admin_slug  = '';
 }
 
 // ── Login POST ───────────────────────────────────────────────────────────
@@ -46,7 +54,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !admin_is_authenticated(
             header('Location: ' . admin_url(isset($pages[$admin_slug]) ? $admin_slug : ''), true, 303);
             exit;
         }
-        $login_error = $result === 'throttled' ? t('admin_error_throttled') : t('admin_error_password');
+        $login_error = match ($result) {
+            'throttled'   => t('admin_error_throttled'),
+            'unavailable' => t('admin_error_unavailable'),
+            default       => t('admin_error_password'),
+        };
     }
 }
 
@@ -114,6 +126,9 @@ if ($admin_slug !== '' && $current === null) {
   </header>
 
   <div class="admin-body">
+<?php if ($admin_error !== ''): ?>
+    <p class="form-notice form-notice-error" role="alert"><?= $h($admin_error) ?></p>
+<?php endif; ?>
 <?php
 if ($current !== null) {
     // The page renders itself. $admin_describe is NOT set here, so the file
