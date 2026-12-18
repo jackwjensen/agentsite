@@ -132,6 +132,9 @@ means a browser filled it.
    ```
    0 3 * * * cd /srv/mysite && docker compose exec -T web php scripts/prune-mail-logs.php >> _logs/prune.log 2>&1
    ```
+   Each completed sweep writes `_logs/prune-mail-logs.last`. With the admin
+   module installed, the dashboard warns when that is more than two days
+   old — so a cron line that was never added, or silently stopped, shows.
 2. **Declare both directories in your privacy policy** — including the
    quarantine, its purpose, its legal basis (legitimate interest in
    preventing abuse), and its retention period. A retention promise with an

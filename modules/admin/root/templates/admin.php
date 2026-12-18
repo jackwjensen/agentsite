@@ -122,6 +122,19 @@ if ($current !== null) {
 } else {
     ?>
     <h1><?= $h(t('admin_dashboard')) ?></h1>
+<?php
+    // The contact-form module keeps personal data and ships a retention sweep
+    // (scripts/prune-mail-logs.php) that only runs if the owner schedules it.
+    // When it is installed and has not completed in two days, say so here —
+    // the one screen the owner is sure to look at.
+    $prune_stamp = ROOT . '/_logs/prune-mail-logs.last';
+    if (is_file(ROOT . '/scripts/prune-mail-logs.php')
+        && (!is_file($prune_stamp) || time() - (int) file_get_contents($prune_stamp) > 2 * 86400)): ?>
+    <p class="form-notice form-notice-warn">
+      <?= $h(t('admin_prune_overdue')) ?><br>
+      <code>0 3 * * * cd /srv/mysite &amp;&amp; docker compose exec -T web php scripts/prune-mail-logs.php</code>
+    </p>
+<?php endif; ?>
 <?php if ($pages === []): ?>
     <p><?= $h(t('admin_no_pages')) ?></p>
 <?php else: ?>

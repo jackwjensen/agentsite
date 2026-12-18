@@ -14,4 +14,5 @@ return [
     'admin_error_password'  => 'Wrong password.',
     'admin_error_throttled' => 'Too many attempts. Wait a few minutes and try again.',
     'admin_error_csrf'      => 'Your session expired. Please try again.',
+    'admin_prune_overdue'   => 'The contact-form retention sweep has not run for more than two days, so stored submissions are kept longer than your privacy policy says. Schedule it as a daily cron job:',
 ];

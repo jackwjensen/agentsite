@@ -86,6 +86,17 @@ The version in `VERSION` is what a module's `core_min` is checked against.
 - admin: **logout is a CSRF-protected POST.** It was a GET link, so any page
   the owner visited could log them out. A GET to the logout URL is now a
   404. **Existing sites:** re-install admin.
+- **A post answered to the tail of its slug.** Posts were found with
+  `*-<slug>.md`, so `/posts/roast-collection/` served
+  `winter-roast-collection` — duplicate URLs for every post. The whole slug
+  must now match (`post_file()`); the publish gate was never affected.
+- contact-form + admin: the retention sweep records when it last ran, and
+  the admin dashboard warns when that is over two days ago. Retention only
+  happens if the owner schedules the cron line, and nothing showed when it
+  was missing. **Existing sites:** re-install both.
+- CI pins `actions/checkout` to a commit SHA, and `docs/examples/deploy.yml`
+  pins `appleboy/ssh-action` — the action that receives your SSH key — the
+  same way. A tag can be moved to other code; a commit cannot.
 
 **Changed**
 

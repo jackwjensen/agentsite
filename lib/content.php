@@ -146,22 +146,35 @@ function load_page(string $slug, string $lang): ?array
 }
 
 /**
- * Load a single published post by slug: content/<lang>/posts/*-<slug>.md.
+ * Load a single published post by slug: content/<lang>/posts/YYYY-MM-DD-<slug>.md.
  * Future-dated posts return null — same rule in dev and prod, no override.
  */
 function load_post(string $slug, string $lang): ?array
 {
-    if (!valid_slug($slug)) return null;
-    $matches = glob(ROOT . "/content/$lang/posts/*-$slug.md");
-    if (empty($matches)) {
+    $file = post_file($slug, $lang);
+    if ($file === null) {
         return null;
     }
-    $parsed = load_content($matches[0]);
+    $parsed = load_content($file);
     if (!$parsed || !post_is_published($parsed['meta'])) {
         return null;
     }
     $parsed['meta']['slug'] = $slug;
     return $parsed;
+}
+
+/**
+ * The file of a post: content/<lang>/posts/YYYY-MM-DD-<slug>.md, matched on
+ * the WHOLE slug. The pattern used to be `*-<slug>.md`, so the tail of a
+ * slug matched too — /posts/roast-collection/ served winter-roast-collection
+ * — giving every post a family of duplicate URLs.
+ */
+function post_file(string $slug, string $lang): ?string
+{
+    if (!valid_slug($slug)) return null;
+    $date    = '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]';
+    $matches = glob(ROOT . "/content/$lang/posts/$date-$slug.md") ?: [];
+    return $matches[0] ?? null;
 }
 
 /**
@@ -307,15 +320,15 @@ function resolve_content_path(string $template, array $params, string $lang): ?s
         return file_exists($path) ? $path : null;
     }
     if ($template === 'post') {
-        $matches = glob(ROOT . "/content/$lang/posts/*-$slug.md");
-        if (empty($matches)) {
+        $file = post_file($slug, $lang);
+        if ($file === null) {
             return null;
         }
-        $parsed = load_content($matches[0]);
+        $parsed = load_content($file);
         if (!$parsed || !post_is_published($parsed['meta'])) {
             return null;
         }
-        return $matches[0];
+        return $file;
     }
     return null;
 }

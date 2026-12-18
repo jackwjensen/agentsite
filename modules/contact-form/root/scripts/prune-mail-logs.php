@@ -58,4 +58,12 @@ foreach ($roots as $dir) {
     }
 }
 
+// The time of the last completed sweep. The admin dashboard warns when it is
+// more than two days old — a cron line that silently stopped (or was never
+// set up) otherwise goes unnoticed until the data is a year past its promise.
+$stamp_dir = dirname(__DIR__) . '/_logs';
+if (is_dir($stamp_dir)) {
+    file_put_contents($stamp_dir . '/prune-mail-logs.last', (string) time(), LOCK_EX);
+}
+
 echo date('c') . " prune: deleted $deleted, kept $kept (retention " . RETENTION_DAYS . " days)\n";

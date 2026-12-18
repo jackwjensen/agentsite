@@ -177,6 +177,24 @@ foreach (['=1+1@example.test', '+x@example.test', '-x@example.test', '@x'] as $c
     }
 }
 
+// ── A post is reached by its whole slug only ─────────────────────────────
+require_once ROOT . '/lib/images.php';
+require_once ROOT . '/lib/content.php';
+foreach (glob(ROOT . '/content/*/posts/*.md') ?: [] as $file) {
+    $lang = basename(dirname($file, 2));
+    $slug = (string) preg_replace('/^\d{4}-\d{2}-\d{2}-/', '', basename($file, '.md'));
+    if (post_file($slug, $lang) !== $file) {
+        $fail('slug', "$lang/$slug does not resolve to its own file");
+    }
+    // The tail of a slug may only resolve to a post whose WHOLE slug it is.
+    $tail  = substr($slug, (int) strpos($slug, '-') + 1);
+    $found = post_file($tail, $lang);
+    if ($tail !== $slug && $found !== null
+        && preg_match('/^\d{4}-\d{2}-\d{2}-' . preg_quote($tail, '/') . '\.md$/', basename($found)) !== 1) {
+        $fail('slug', "$lang: the tail '$tail' of '$slug' resolves to " . basename($found));
+    }
+}
+
 if ($problems !== []) {
     foreach ($problems as $problem) {
         echo $problem, "\n";
