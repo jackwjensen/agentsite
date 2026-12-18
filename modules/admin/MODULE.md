@@ -107,8 +107,27 @@ Every POST from your page must carry the CSRF token and verify it:
 <input type="hidden" name="csrf" value="<?= htmlspecialchars(admin_csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
 ```
 ```php
-if (!admin_csrf_valid($_POST['csrf'] ?? null)) { /* reject */ }
+if (!admin_csrf_valid(request_string($_POST, 'csrf'))) { /* reject */ }
 ```
+
+Read every request value through `request_string()` (lib/request.php): a
+visitor can send `csrf[]=x`, and an array passed on to a `string` parameter
+is a `TypeError` — a 500 they chose.
+
+## Upgrading from v1
+
+v2 makes logout a CSRF-protected POST, counts login attempts per IPv6 /64,
+reads request values through `request_string()`, and warns on the
+dashboard when the contact-form retention sweep has stopped. It uses core
+functions added at the same time, so **pull the framework first**, then:
+
+    php scripts/module.php uninstall newsletter   # if installed: it requires admin
+    php scripts/module.php uninstall admin
+    php scripts/module.php install admin
+    php scripts/module.php install newsletter     # if it was installed
+
+Uninstall removes the module's files — copy out anything you edited in them
+first. `config/admin-password.hash`, `.env` and `_logs/` are kept.
 
 ## Verification
 

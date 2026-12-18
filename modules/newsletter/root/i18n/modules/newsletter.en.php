@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Installed from modules/newsletter (v1).
+// Installed from modules/newsletter (v2).
 return [
     'nav_newsletter'             => 'Newsletter',
     'newsletter_title'           => 'Newsletter',

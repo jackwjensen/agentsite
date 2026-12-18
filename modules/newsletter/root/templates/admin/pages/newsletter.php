@@ -1,6 +1,6 @@
 <?php
 /**
- * Newsletter admin page — installed from modules/newsletter (v1).
+ * Newsletter admin page — installed from modules/newsletter (v2).
  *
  * Dropped into templates/admin/pages/ and discovered automatically by the
  * admin module. There is no registry to edit, so installing this cannot

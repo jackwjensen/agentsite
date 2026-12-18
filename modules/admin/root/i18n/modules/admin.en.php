@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Installed from modules/admin (v1).
+// Installed from modules/admin (v2).
 return [
     'admin_title'           => 'Admin',
     'admin_dashboard'       => 'Dashboard',

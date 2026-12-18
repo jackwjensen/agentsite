@@ -1,6 +1,6 @@
 {
   "name": "newsletter",
-  "version": "1",
+  "version": "2",
   "description": "Double opt-in subscribe form with a file-based list and an admin page. No third-party account.",
   "requires": ["admin"],
   "core_min": "1",

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Installed from modules/newsletter (v1).
+// Installed from modules/newsletter (v2).
 //
 // Two routes, one template: the signup page, and the target of the
 // confirmation and unsubscribe links. Add the signup page to your header by

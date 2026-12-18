@@ -114,6 +114,14 @@ Then, with `APP_DEBUG=1` in `.env`: subscribe in a browser, click the link
 shown on the page, and confirm the admin page moves the address from
 "awaiting confirmation" to "confirmed".
 
+## Upgrading from v1
+
+v2: unsubscribe links no longer expire, the CSV export cannot carry a
+formula, signups are rate-limited per IPv6 /64, and `APP_DEBUG=false` really
+is off. It needs the core and admin v2 from the same release — pull the
+framework, then follow "Upgrading from v1" in the admin module's MODULE.md,
+which re-installs both. The subscriber list is kept.
+
 ## Uninstall
 
     php scripts/module.php uninstall newsletter

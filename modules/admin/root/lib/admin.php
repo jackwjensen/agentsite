@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Installed from modules/admin (v1). To update: re-run the installer.
+// Installed from modules/admin (v2). To update: re-run the installer.
 //
 // A small, single-owner admin area. One password, no user table, no roles —
 // anything larger belongs in an application, not in a markdown website.

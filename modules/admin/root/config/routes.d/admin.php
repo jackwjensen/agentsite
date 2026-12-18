@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Installed from modules/admin (v1).
+// Installed from modules/admin (v2).
 //
 // The admin area is one route with an optional {slug}, dispatched by
 // templates/admin.php. It is the same path in every language — an admin

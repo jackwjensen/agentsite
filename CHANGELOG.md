@@ -100,6 +100,14 @@ The version in `VERSION` is what a module's `core_min` is checked against.
 
 **Changed**
 
+- admin module **v2** and newsletter module **v2**, carrying the security
+  fixes above. Both, and contact-form v2, use core functions added in this
+  release (`request_string()`, `request_address_bucket()`,
+  `client_bucket()`, `app_debug()`), so pull the framework before
+  re-installing. **Existing sites:** follow "Upgrading from v1" in
+  [modules/admin/MODULE.md](modules/admin/MODULE.md).
+- New CI gate `scripts/check-security.php` (also in `dev check`): one
+  objective check per hole fixed above.
 - contact-form module **v2**: the development mail catcher is now Mailpit
   (`axllent/mailpit:v1.31.5`, pinned) instead of MailHog (`:latest`, no
   release since 2020). The inbox stays at <http://127.0.0.1:1080> and SMTP

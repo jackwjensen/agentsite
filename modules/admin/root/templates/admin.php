@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin front controller — installed from modules/admin (v1).
+ * Admin front controller — installed from modules/admin (v2).
  *
  * ONE entry point for the whole admin area. It authenticates first and
  * dispatches second, so an individual page can never forget the check. The

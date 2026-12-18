@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Installed from modules/newsletter (v1). To update: re-run the installer.
+// Installed from modules/newsletter (v2). To update: re-run the installer.
 //
 // A subscriber list in a file. No database, no third-party account, no
 // tracking pixels — the same shape as the rest of the framework.

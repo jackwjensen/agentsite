@@ -1,6 +1,6 @@
 {
   "name": "admin",
-  "version": "1",
+  "version": "2",
   "description": "Optional password-protected admin area. Off by default; other modules add pages to it.",
   "requires": [],
   "core_min": "1",

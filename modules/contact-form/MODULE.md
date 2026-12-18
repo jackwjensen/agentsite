@@ -165,8 +165,14 @@ at <http://127.0.0.1:1080>. A file in `_logs/mail/` means the mailer was
 
 v2 replaces the development mail catcher: MailHog (unmaintained since 2020,
 unpinned `:latest`) becomes Mailpit on an exact tag, and both ports are bound
-to `127.0.0.1` so the catcher is not reachable from your network. Nothing
-changes in production.
+to `127.0.0.1` so the catcher is not reachable from your network.
+
+v2 also carries security fixes that DO change production — see the
+CHANGELOG's Security section: mail line breaks are normalised so a visitor
+cannot smuggle SMTP commands, limits and the blocklist count IPv6 per /64,
+and the quarantine is capped. v2 uses core functions added at the same time
+(`request_string()`, `request_address_bucket()`, `app_debug()`), so **pull
+the framework first**, then re-install.
 
     php scripts/module.php uninstall contact-form
     php scripts/module.php install contact-form

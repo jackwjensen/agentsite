@@ -1,6 +1,6 @@
 <?php
 /**
- * Subscribe + confirm page — installed from modules/newsletter (v1).
+ * Subscribe + confirm page — installed from modules/newsletter (v2).
  *
  * One template serves both routes: the form (POST signs up) and the
  * confirmation link target (GET with ?email= and ?token=).
