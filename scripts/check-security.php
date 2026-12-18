@@ -145,6 +145,38 @@ if ($allowed !== 5) {
 array_map('unlink', glob(ROOT . "/_logs/ratelimit/$scope/*") ?: []);
 @rmdir(ROOT . "/_logs/ratelimit/$scope");
 
+// ── APP_DEBUG=false means off ────────────────────────────────────────────
+foreach (['false' => false, 'off' => false, '0' => false, '' => false, 'true' => true, '1' => true] as $setting => $expected) {
+    putenv("APP_DEBUG=$setting");
+    if (app_debug() !== $expected) {
+        $fail('debug', "APP_DEBUG=$setting reads as " . (app_debug() ? 'on' : 'off'));
+    }
+}
+putenv('APP_DEBUG');
+foreach (glob(ROOT . '/{templates,modules/*/root/templates,modules/*/root/lib}/{*,*/*,*/*/*}.php', GLOB_BRACE) ?: [] as $file) {
+    if (str_contains((string) file_get_contents($file), "getenv('APP_DEBUG')")) {
+        $fail('debug', substr($file, strlen(ROOT) + 1) . " tests getenv('APP_DEBUG') directly — use app_debug()");
+    }
+}
+
+// ── Newsletter: old unsubscribe links work; exports are not formulas ─────
+require ROOT . '/modules/newsletter/root/lib/newsletter.php';
+$sign = static function (string $purpose, string $email, int $ts): string {
+    return $ts . '.' . hash_hmac('sha256', "$purpose|$email|$ts", newsletter_secret());
+};
+$month_ago = time() - 30 * 86400;
+if (!newsletter_token_valid('a@example.test', 'unsubscribe', $sign('unsubscribe', 'a@example.test', $month_ago))) {
+    $fail('newsletter', 'a month-old unsubscribe link is refused');
+}
+if (newsletter_token_valid('a@example.test', 'confirm', $sign('confirm', 'a@example.test', $month_ago))) {
+    $fail('newsletter', 'a month-old confirmation link is accepted');
+}
+foreach (['=1+1@example.test', '+x@example.test', '-x@example.test', '@x'] as $cell) {
+    if (newsletter_csv_cell($cell) === $cell) {
+        $fail('newsletter', "export cell '$cell' is left as a formula");
+    }
+}
+
 if ($problems !== []) {
     foreach ($problems as $problem) {
         echo $problem, "\n";

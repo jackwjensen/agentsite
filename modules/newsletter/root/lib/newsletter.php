@@ -22,7 +22,10 @@ require_once ROOT . '/lib/ratelimit.php';
 const NEWSLETTER_DIR        = ROOT . '/_logs/newsletter';
 const NEWSLETTER_FILE       = NEWSLETTER_DIR . '/subscribers.jsonl';
 const NEWSLETTER_SECRET_FILE = NEWSLETTER_DIR . '/secret.key';
-const NEWSLETTER_TOKEN_TTL  = 604800;   // a confirmation link is valid 7 days
+// A confirmation link is valid 7 days. An unsubscribe link never expires: it
+// goes into every mailing, and withdrawing consent must stay as easy as
+// giving it (GDPR art. 7(3)) — a link in last month's mail has to work.
+const NEWSLETTER_TOKEN_TTL  = ['confirm' => 604800, 'unsubscribe' => null];
 const NEWSLETTER_RATE_SCOPE = 'newsletter-signup';
 const NEWSLETTER_RATE_MAX   = 5;
 const NEWSLETTER_RATE_WINDOW = 3600;
@@ -63,8 +66,10 @@ function newsletter_token_valid(string $email, string $purpose, string $token): 
     if (count($parts) !== 2) return false;
     [$ts, $sig] = $parts;
     if (!ctype_digit($ts)) return false;
+    if (!array_key_exists($purpose, NEWSLETTER_TOKEN_TTL)) return false;
+    $ttl = NEWSLETTER_TOKEN_TTL[$purpose];
     $age = time() - (int) $ts;
-    if ($age < 0 || $age > NEWSLETTER_TOKEN_TTL) return false;
+    if ($age < 0 || ($ttl !== null && $age > $ttl)) return false;
     $data = $purpose . '|' . mb_strtolower(trim($email)) . '|' . $ts;
     return hash_equals(hash_hmac('sha256', $data, newsletter_secret()), $sig);
 }
@@ -162,6 +167,18 @@ function newsletter_unsubscribe(string $email, string $token, string $lang): boo
     }
     newsletter_write($email, 'unsubscribed', $lang);
     return true;
+}
+
+/**
+ * A CSV cell a spreadsheet will not run as a formula. A valid address may
+ * start with `=`, `+`, `-` or `@` (`=1+1@example.com` passes
+ * FILTER_VALIDATE_EMAIL), and Excel executes such a cell when the owner opens
+ * the export; a leading apostrophe makes it text (OWASP "CSV injection").
+ */
+function newsletter_csv_cell(mixed $value): string
+{
+    $value = (string) $value;
+    return preg_match('/^[=+\-@\t\r]/', $value) === 1 ? "'" . $value : $value;
 }
 
 /** The absolute confirmation URL to put in the email you send. */

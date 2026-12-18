@@ -74,6 +74,15 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   allows) when it cannot open its state file. The contact-form quarantine
   is capped at 200 records an hour. **Existing sites:** pull, and
   re-install admin, contact-form and newsletter if you use them.
+- **`APP_DEBUG=false` meant on.** Modules tested `getenv('APP_DEBUG')` for
+  truthiness, so any non-empty value — `false` and `off` included — showed
+  visitors the newsletter's signed confirmation link (subscribing anyone
+  without their consent) and the SMTP server's replies. It is now parsed as
+  a boolean by `app_debug()`.
+- newsletter: **unsubscribe links no longer expire** (they did after seven
+  days, so the link in last month's mailing failed), and the subscriber CSV
+  export prefixes cells starting with `= + - @` so a spreadsheet cannot run
+  them as formulas. **Existing sites:** re-install newsletter.
 
 **Changed**
 

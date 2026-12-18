@@ -36,7 +36,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && request_string($_POST, '
     $out = fopen('php://output', 'w');
     fputcsv($out, ['email', 'status', 'language', 'confirmed_at']);
     foreach (newsletter_confirmed() as $record) {
-        fputcsv($out, [$record['email'] ?? '', $record['status'] ?? '', $record['lang'] ?? '', $record['time'] ?? '']);
+        fputcsv($out, array_map('newsletter_csv_cell', [
+            $record['email'] ?? '', $record['status'] ?? '', $record['lang'] ?? '', $record['time'] ?? '',
+        ]));
     }
     fclose($out);
     exit;

@@ -62,7 +62,11 @@ Two smaller decisions worth knowing about:
   subscribed.
 - **Confirmation links expire after seven days**, and unsubscribe links are
   signed the same way, so an unsubscribe URL in a mailing cannot be edited to
-  remove somebody else.
+  remove somebody else. **Unsubscribe links never expire**: they sit in every
+  mailing, and withdrawing consent must stay as easy as giving it.
+- **The CSV export cannot carry a formula.** An address may legally start
+  with `=` or `+`; such a cell is prefixed with `'` so a spreadsheet shows it
+  as text instead of running it.
 
 ## Delivering the confirmation email
 
@@ -73,7 +77,7 @@ The module writes the link but does not send it. Two options:
 2. **Send it yourself** from whatever mail tooling you have, using
    `newsletter_confirm_url($email, $lang)`.
 
-In development, with `APP_DEBUG` set, the confirmation link is displayed on
+In development, with `APP_DEBUG=1` (or `true`), the confirmation link is displayed on
 the page after signup so you can test the whole flow without any mail
 configuration at all.
 

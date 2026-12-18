@@ -94,7 +94,10 @@ function ratelimit_file(string $scope, string $key): string
     // Scope is caller-supplied code, not user input, but sanitise anyway.
     $scope = preg_replace('/[^a-z0-9_-]/', '', strtolower($scope)) ?: 'default';
     $dir   = ROOT . "/_logs/ratelimit/$scope";
-    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+    // @ because two requests racing to create the directory make the loser
+    // warn although nothing failed; a real failure is still caught by the
+    // trailing is_dir() and logged.
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
         error_log('ratelimit: could not create ' . $dir);
     }
     return $dir . '/' . md5($key) . '.json';

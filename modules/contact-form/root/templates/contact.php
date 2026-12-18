@@ -199,7 +199,7 @@ $seo = [
 <?php if ($failed): ?>
     <p class="form-notice form-notice-error" role="alert">
       <?= $h(t('contact_error_send')) ?>
-      <?php if ($mail_debug !== '' && getenv('APP_DEBUG')): ?>
+      <?php if ($mail_debug !== '' && app_debug()): ?>
         <br><small><?= $h($mail_debug) ?></small>
       <?php endif; ?>
     </p>

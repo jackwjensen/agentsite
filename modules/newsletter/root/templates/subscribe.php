@@ -39,7 +39,7 @@ if ($is_confirm) {
             // Without a mail sender installed there is no way to deliver the
             // link, so it is shown here in development. See MODULE.md — in
             // production you email it instead.
-            if (getenv('APP_DEBUG')) {
+            if (app_debug()) {
                 $confirm_link = newsletter_confirm_url(request_string($_POST, 'email'), $lang);
             }
             break;

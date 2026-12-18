@@ -279,6 +279,19 @@ function request_header(string $server_key, int $max_length = REQUEST_HEADER_MAX
 }
 
 /**
+ * Whether APP_DEBUG is on. Parsed as a boolean, so `false`, `off`, `no` and
+ * `0` mean off: a plain truthiness test read every non-empty string as ON,
+ * and `APP_DEBUG=false` in production showed visitors the newsletter's
+ * signed confirmation link (anyone could subscribe anyone) and the SMTP
+ * server's replies.
+ */
+function app_debug(): bool
+{
+    $value = getenv('APP_DEBUG');
+    return is_string($value) && filter_var($value, FILTER_VALIDATE_BOOL) === true;
+}
+
+/**
  * One request parameter as a string: `request_string($_POST, 'email')`.
  *
  * PHP turns `?cat[]=x` into an array, and a `(string)` cast of an array is a
