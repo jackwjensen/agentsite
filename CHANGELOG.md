@@ -53,6 +53,16 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   expected reads as absent instead of raising a warning or a `TypeError`.
   **Existing sites:** pull, rebuild (`docker compose build --pull`), and
   re-install admin, contact-form and newsletter if you use them.
+- **The Host header decided every absolute URL.** `site_url()` took
+  `Host` as sent, so a request with `Host: attacker.test` got canonical
+  URLs, the sitemap, feeds and newsletter confirmation links — with a valid
+  signed token — on the attacker's domain, and a shared cache could keep the
+  poisoned copy. It now uses `site.url` unless the Host is localhost or
+  listed in the new `SITE_HOSTS` variable (for a staging copy).
+  `X-Forwarded-Proto` is believed only from a hop declared in
+  `config/trusted-hops.php`, like `X-Forwarded-For`. **Existing sites:**
+  make sure `site.url` is your real domain; add `SITE_HOSTS=` to `.env` if a
+  staging copy runs on another host.
 
 **Changed**
 

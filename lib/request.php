@@ -267,12 +267,21 @@ function request_string(array $source, string $key, string $default = ''): strin
  * Whether the request arrived over HTTPS, seen through a TLS-terminating
  * proxy: the proxy's X-Forwarded-Proto wins; a bare container connection
  * falls back to the request's own scheme.
+ *
+ * X-Forwarded-Proto is a header like any other, so it is believed only from
+ * a declared hop (config/trusted-hops.php) — the same rule client_ip()
+ * follows. From anyone else it is ignored.
  */
 function request_is_https(): bool
 {
     $proto = $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? null;
     if (is_string($proto) && $proto !== '') {
-        return strtolower(trim(explode(',', $proto)[0])) === 'https';
+        $trusted = request_trusted_hops();
+        $peer    = trim((string) ($_SERVER['REMOTE_ADDR'] ?? ''));
+        if (request_matches_any_range($peer, $trusted['own'])
+            || request_matches_any_range($peer, $trusted['cdn'])) {
+            return strtolower(trim(explode(',', $proto)[0])) === 'https';
+        }
     }
     return ($_SERVER['HTTPS'] ?? '') === 'on';
 }

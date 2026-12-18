@@ -14,20 +14,58 @@ declare(strict_types=1);
  *   lib/seo-agents.php   /llms.txt and the Markdown representations for agents
  *
  * All identity facts come from config/site.php — nothing brand-shaped lives
- * in these files. Everything is computed at request time from $_SERVER +
- * config + frontmatter, so switching domains needs no code changes.
+ * in these files. Everything is computed at request time from config +
+ * frontmatter (and, for a known host only, $_SERVER), so switching domains
+ * needs no code changes — only `site.url`.
  */
 
-/** Absolute site origin (scheme + host, no trailing slash). */
+/**
+ * Absolute site origin (scheme + host, no trailing slash).
+ *
+ * **The Host header is the visitor's to write**, so it is believed only when
+ * it names a host this site already knows: the host of `site.url`, a
+ * loopback address (development on localhost:8080), or one listed in the
+ * SITE_HOSTS environment variable (a staging copy). Anything else gets
+ * `site.url`. Until 2026-12-18 every Host was believed, so a request with
+ * `Host: attacker.test` produced canonical URLs, a sitemap, feeds and —
+ * worst — newsletter confirmation links on the attacker's domain, carrying
+ * a valid signed token.
+ */
 function site_url(): string
 {
-    $proto = request_is_https() ? 'https' : 'http';
-    $host  = $_SERVER['HTTP_HOST'] ?? '';
+    static $known = null;
+    $configured = rtrim((string) cfg('site.url'), '/');
+
+    $host = $_SERVER['HTTP_HOST'] ?? '';
     if (!is_string($host) || $host === '') {
-        // No Host header (CLI) → fall back to the configured canonical URL.
-        return rtrim((string) cfg('site.url'), '/');
+        return $configured;   // no Host header (CLI)
     }
-    return $proto . '://' . $host;
+    $host = strtolower($host);
+
+    if ($known === null) {
+        $known = array_filter(array_map(
+            static fn(string $h): string => strtolower(trim($h)),
+            explode(',', (string) (getenv('SITE_HOSTS') ?: ''))
+        ));
+    }
+
+    // The configured host itself, or any host not known: site.url as written
+    // (its scheme included — it is the canonical answer).
+    if (!in_array($host, $known, true) && !site_host_is_loopback($host)) {
+        return $configured;
+    }
+    return (request_is_https() ? 'https' : 'http') . '://' . $host;
+}
+
+/** localhost, 127.0.0.0/8 or [::1], with or without a port. */
+function site_host_is_loopback(string $host): bool
+{
+    $name = preg_replace('/:\d+$/', '', $host);
+    if ($name === 'localhost' || $name === '[::1]') {
+        return true;
+    }
+    return filter_var($name, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false
+        && str_starts_with($name, '127.');
 }
 
 /** Turn a path (or already-absolute URL) into a full URL. */

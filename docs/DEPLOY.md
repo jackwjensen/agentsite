@@ -137,7 +137,10 @@ it before you trust it with SSH access to your server.
 
 ## Before you go live
 
-- [ ] `site.url` in `config/site.php` is your real domain, not `example.com`
+- [ ] `site.url` in `config/site.php` is your real domain, not `example.com`.
+      Absolute URLs (canonical, sitemap, feeds, confirmation links) use it for
+      every Host header except localhost and the hosts in `SITE_HOSTS` — set
+      that in `.env` for a staging copy on another domain.
 - [ ] `./dev.sh check` passes
 - [ ] The privacy policy is yours — search for `REPLACE ME`
 - [ ] `.env` has real values, and is **not** committed

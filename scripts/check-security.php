@@ -77,6 +77,35 @@ foreach (glob(ROOT . '/{templates,modules/*/root/templates,modules/*/root/lib}/{
     }
 }
 
+// ── Absolute URLs never take an unknown Host header ──────────────────────
+require ROOT . '/lib/seo.php';
+$configured = rtrim((string) cfg('site.url'), '/');
+$host_cases = [
+    'attacker.test'                                 => $configured,
+    'attacker.test:8080'                            => $configured,
+    'localhost:8080'                                => 'http://localhost:8080',
+    (string) parse_url($configured, PHP_URL_HOST)   => $configured,
+];
+foreach ($host_cases as $host => $expected) {
+    $_SERVER['HTTP_HOST'] = $host;
+    if (site_url() !== $expected) {
+        $fail('host', "Host: $host gives " . site_url() . ", expected $expected");
+    }
+}
+unset($_SERVER['HTTP_HOST']);
+
+// X-Forwarded-Proto counts only from a declared hop.
+$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'https';
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+if (request_is_https()) {
+    $fail('proto', 'X-Forwarded-Proto from an undeclared address is believed');
+}
+$_SERVER['REMOTE_ADDR'] = '172.18.0.1';
+if (!request_is_https()) {
+    $fail('proto', 'X-Forwarded-Proto from a declared proxy is ignored');
+}
+unset($_SERVER['HTTP_X_FORWARDED_PROTO'], $_SERVER['REMOTE_ADDR']);
+
 if ($problems !== []) {
     foreach ($problems as $problem) {
         echo $problem, "\n";
