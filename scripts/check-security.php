@@ -106,6 +106,45 @@ if (!request_is_https()) {
 }
 unset($_SERVER['HTTP_X_FORWARDED_PROTO'], $_SERVER['REMOTE_ADDR']);
 
+// ── Rate limits count an IPv6 visitor per /64 ────────────────────────────
+$bucket_cases = [
+    '2001:db8:1:2:aaaa::1'      => '2001:db8:1:2::/64',
+    '2001:db8:1:2:ffff:1:2:3'   => '2001:db8:1:2::/64',
+    '::ffff:198.51.100.9'       => '198.51.100.9',
+    '198.51.100.9'              => '198.51.100.9',
+    REQUEST_UNKNOWN_IP          => REQUEST_UNKNOWN_IP,
+];
+foreach ($bucket_cases as $ip => $expected) {
+    if (request_address_bucket((string) $ip) !== $expected) {
+        $fail('bucket', "$ip goes to bucket " . request_address_bucket((string) $ip) . ", expected $expected");
+    }
+}
+
+// ── A parallel burst cannot exceed a limit ───────────────────────────────
+// 20 processes hit one key with a limit of 5 at the same moment. Before the
+// lock covered read-increment-write, most of them read the same count.
+$scope    = 'check-security-' . bin2hex(random_bytes(4));
+// Warnings go to stderr: two children racing to create the scope directory
+// may warn, and only the 1/0 on stdout is the answer.
+$child    = 'ini_set("display_errors", "stderr"); define("ROOT", ' . var_export(ROOT, true) . '); require ROOT . "/lib/ratelimit.php";'
+          . ' echo ratelimit_check(' . var_export($scope, true) . ', "k", 5, 60)["allowed"] ? "1" : "0";';
+$procs    = [];
+for ($i = 0; $i < 20; $i++) {
+    $procs[] = proc_open([PHP_BINARY, '-r', $child], [1 => ['pipe', 'w']], $pipes_out);
+    $pipes[] = $pipes_out[1];
+}
+$allowed = 0;
+foreach ($procs as $i => $proc) {
+    $allowed += (int) stream_get_contents($pipes[$i]);
+    fclose($pipes[$i]);
+    proc_close($proc);
+}
+if ($allowed !== 5) {
+    $fail('ratelimit', "a burst of 20 parallel attempts against a limit of 5 let $allowed through");
+}
+array_map('unlink', glob(ROOT . "/_logs/ratelimit/$scope/*") ?: []);
+@rmdir(ROOT . "/_logs/ratelimit/$scope");
+
 if ($problems !== []) {
     foreach ($problems as $problem) {
         echo $problem, "\n";

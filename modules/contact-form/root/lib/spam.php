@@ -40,6 +40,11 @@ const SPAM_FORM_MAX_AGE_SEC = 7200;  // Older than 2h = stale tab, not a bot.
 // megabytes cannot fill the disk.
 const SPAM_QUARANTINE_MAX_FIELD = 5000;
 
+// Most quarantine records written per hour, site-wide. A small site sees a
+// handful of blocked submissions a day; this many in an hour is a flood, and
+// at the field cap above it bounds the quarantine to roughly 4 MB an hour.
+const SPAM_QUARANTINE_MAX_PER_HOUR = 200;
+
 // How many bot signals an IP may trip before the block becomes permanent,
 // and the window they must fall inside. Three inside a week separates the
 // two populations cleanly: a person trips a layer once, by accident, and
@@ -111,7 +116,12 @@ function spam_verify_token(string $token): string
     return 'ok';
 }
 
-function spam_is_blocked(string $ip): bool
+/**
+ * Is this bucket (request_address_bucket()) on the blocklist? Each entry is
+ * read through request_address_bucket() too, so a single IPv6 address
+ * written by hand — or by a version before buckets — blocks its whole /64.
+ */
+function spam_is_blocked(string $bucket): bool
 {
     if (!is_file(SPAM_BLOCKLIST_FILE)) return false;
     $handle = fopen(SPAM_BLOCKLIST_FILE, 'r');
@@ -120,7 +130,8 @@ function spam_is_blocked(string $ip): bool
     while (($line = fgets($handle)) !== false) {
         $line = trim($line);
         if ($line === '' || $line[0] === '#') continue;
-        if (strtok($line, "\t ") === $ip) {
+        $entry = (string) strtok($line, "\t ");
+        if ($entry === $bucket || request_address_bucket(preg_replace('#/64$#', '', $entry)) === $bucket) {
             $found = true;
             break;
         }
@@ -129,16 +140,21 @@ function spam_is_blocked(string $ip): bool
     return $found;
 }
 
-/** Append an IP to the blocklist. Idempotent; the file is hand-editable. */
-function spam_block_ip(string $ip, string $reason): void
+/**
+ * Append a bucket — an IPv4 address or an IPv6 /64 — to the blocklist.
+ * Idempotent; the file is hand-editable.
+ */
+function spam_block_ip(string $bucket, string $reason): void
 {
     // Never block "unknown": it is every visitor client_ip() could not
     // identify, not one address. Named explicitly because filter_var()
     // accepts '0.0.0.0' as a valid IP, so validating alone never caught it.
-    if ($ip === REQUEST_UNKNOWN_IP || !filter_var($ip, FILTER_VALIDATE_IP)) return;
-    if (spam_is_blocked($ip)) return;
+    if ($bucket === REQUEST_UNKNOWN_IP) return;
+    $address = preg_replace('#/64$#', '', $bucket);
+    if (!filter_var($address, FILTER_VALIDATE_IP) || request_address_bucket($address) !== $bucket) return;
+    if (spam_is_blocked($bucket)) return;
     spam_ensure_dirs();
-    $line = $ip . "\t" . date('c') . "\t" . preg_replace('/\s+/', ' ', $reason) . "\n";
+    $line = $bucket . "\t" . date('c') . "\t" . preg_replace('/\s+/', ' ', $reason) . "\n";
     file_put_contents(SPAM_BLOCKLIST_FILE, $line, FILE_APPEND | LOCK_EX);
 }
 
@@ -162,6 +178,19 @@ function spam_block_ip(string $ip, string $reason): void
 function spam_quarantine(string $ip, string $reason, array $submitted): void
 {
     spam_ensure_dirs();
+
+    // A ceiling on records per hour, site-wide. A rejection is written before
+    // any per-visitor limit has a say, so without one, a client rotating
+    // addresses could write files until the disk is full. The first record
+    // over the ceiling is logged, so a flood is visible rather than silent.
+    $ceiling = ratelimit_check(SPAM_RATE_SCOPE . '-quarantine', 'site', SPAM_QUARANTINE_MAX_PER_HOUR, 3600);
+    if (!$ceiling['allowed']) {
+        if ($ceiling['count'] === SPAM_QUARANTINE_MAX_PER_HOUR + 1) {
+            error_log('spam: quarantine ceiling of ' . SPAM_QUARANTINE_MAX_PER_HOUR
+                . '/hour reached — further blocked submissions this hour are not recorded');
+        }
+        return;
+    }
 
     $field = static function (string $key) use ($submitted): string {
         $value = $submitted[$key] ?? '';

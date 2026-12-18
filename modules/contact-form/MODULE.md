@@ -97,6 +97,14 @@ IP on a single hit**, and that is the most important property in the module.
    blocked. This one *can* catch a real human, so the first two tiers show a
    friendly message rather than a block.
 
+Every count and every block is per IPv4 address or per IPv6 **/64 network**:
+one subscriber holds a whole /64, so counting single IPv6 addresses gave
+anyone a fresh allowance per request. The blocklist (`_logs/spam/blocklist.txt`)
+stores IPv6 entries as `2001:db8:1:2::/64`; a single address written there by
+hand blocks its /64. The quarantine is capped at 200 records an hour,
+site-wide, so a flood cannot fill the disk; the first record over the cap is
+noted in `docker logs`.
+
 Layers 1–3 escalate to a permanent block only after **three strikes in seven
 days**. A detector that can be wrong must not have an irreversible first
 strike: for most sites, one lost enquiry costs more than every piece of spam

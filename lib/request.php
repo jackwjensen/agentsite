@@ -126,6 +126,36 @@ function client_ip(): string
 }
 
 /**
+ * The key a rate limit or blocklist should count an address under.
+ *
+ * IPv4: the address itself. IPv6: its /64 network, written
+ * `2001:db8:1:2::/64`. An ordinary IPv6 customer is handed a whole /64 —
+ * 2^64 addresses — so counting single addresses meant a fresh bucket per
+ * request for anyone who rotates through theirs, and every limit (admin
+ * login, newsletter, contact form, blocklist) was void. A /64 is the
+ * smallest block one subscriber controls, so it is the unit; a wider prefix
+ * would start throttling unrelated households behind one provider.
+ *
+ * Unknown or unparseable input passes through unchanged, so
+ * REQUEST_UNKNOWN_IP keeps meaning "one shared bucket".
+ */
+function request_address_bucket(string $ip): string
+{
+    $packed = request_packed_address($ip);
+    if ($packed === null || strlen($packed) === 4) {
+        return $packed === null ? $ip : (string) inet_ntop($packed);
+    }
+    $network = substr($packed, 0, 8) . str_repeat(chr(0), 8);
+    return inet_ntop($network) . '/64';
+}
+
+/** The rate-limit bucket of the current visitor: request_address_bucket(client_ip()). */
+function client_bucket(): string
+{
+    return request_address_bucket(client_ip());
+}
+
+/**
  * The X-Forwarded-For entries in header order: oldest claim first, nearest
  * hop last. Read raw rather than through request_header(): clipping it to a
  * length would cut the RIGHT end — the entries our own hops appended — and

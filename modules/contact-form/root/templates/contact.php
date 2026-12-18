@@ -24,8 +24,12 @@ $failed       = false;
 $rate_limited = false;
 $mail_debug   = '';
 
-$client_ip   = client_ip();
-$contact_url = lang_path($lang, 'contact');
+// The address for the record; the bucket for every count and block. An IPv6
+// visitor is counted per /64 — counting single addresses let anyone rotate
+// through their own 2^64 and never be limited (lib/request.php).
+$client_ip     = client_ip();
+$client_bucket = request_address_bucket($client_ip);
+$contact_url   = lang_path($lang, 'contact');
 
 // The bot response: the site's own 404, with whatever has been rendered
 // discarded. `&& ob_end_clean()` rather than the level check alone — a
@@ -49,11 +53,11 @@ $serve_bot_404 = static function () use ($lang, $alternates) {
 // Only the bookkeeping escalates, which is what lets a false positive be
 // forgiven without giving anything away.
 $reject_as_bot = static function (string $reason, bool $block_immediately = false)
-    use ($client_ip, $serve_bot_404) {
+    use ($client_ip, $client_bucket, $serve_bot_404) {
 
     spam_quarantine($client_ip, $reason, $_POST);
-    if ($block_immediately || spam_record_bot_strike($client_ip)) {
-        spam_block_ip($client_ip, $reason);
+    if ($block_immediately || spam_record_bot_strike($client_bucket)) {
+        spam_block_ip($client_bucket, $reason);
     }
     $serve_bot_404();
 };
@@ -66,7 +70,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     // record here — their earlier submissions are already on file, and
     // writing one per attempt would hand an attacker an unbounded disk write
     // (this runs before the rate limiter).
-    if (spam_is_blocked($client_ip)) {
+    if (spam_is_blocked($client_bucket)) {
         $serve_bot_404();
     }
 
@@ -103,7 +107,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     // Layer 4: escalating per-IP limit. This one CAN catch a real human
     // (someone refreshing an unsent form), so the first two offences show a
     // friendly message; only the third — clearly automated — is blocked.
-    $rate = spam_ratelimit_check($client_ip);
+    $rate = spam_ratelimit_check($client_bucket);
     if (!$rate['allowed']) {
         if ($rate['block']) {
             $reject_as_bot('ratelimit_repeat', true);

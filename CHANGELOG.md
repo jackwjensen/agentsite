@@ -63,6 +63,17 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   `config/trusted-hops.php`, like `X-Forwarded-For`. **Existing sites:**
   make sure `site.url` is your real domain; add `SITE_HOSTS=` to `.env` if a
   staging copy runs on another host.
+- **Rate limits could be dodged over IPv6, or by a parallel burst.** Every
+  limit counted single addresses, and an ordinary IPv6 subscriber holds a
+  whole /64 — a fresh bucket per request for admin logins, newsletter
+  signups and the contact form, whose blocklist never caught anyone. Limits
+  and the blocklist now count IPv6 per /64 (`request_address_bucket()`,
+  `client_bucket()`). `ratelimit_check()` also read, incremented and wrote
+  its counter as three steps, so simultaneous requests all read the same
+  count; it now holds one lock across all three, and refuses (rather than
+  allows) when it cannot open its state file. The contact-form quarantine
+  is capped at 200 records an hour. **Existing sites:** pull, and
+  re-install admin, contact-form and newsletter if you use them.
 
 **Changed**
 

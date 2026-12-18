@@ -130,7 +130,7 @@ function newsletter_signup(string $email, string $lang): string
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 200) {
         return 'invalid';
     }
-    $limit = ratelimit_check(NEWSLETTER_RATE_SCOPE, client_ip(), NEWSLETTER_RATE_MAX, NEWSLETTER_RATE_WINDOW);
+    $limit = ratelimit_check(NEWSLETTER_RATE_SCOPE, client_bucket(), NEWSLETTER_RATE_MAX, NEWSLETTER_RATE_WINDOW);
     if (!$limit['allowed']) {
         return 'throttled';
     }

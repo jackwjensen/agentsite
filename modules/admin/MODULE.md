@@ -66,7 +66,9 @@ Until a hash exists, the login page says so and no password will work.
   cannot become an authenticated one.
 - **Two timeouts**: one hour idle, twelve hours absolute.
 - **CSRF token** on every POST.
-- **Login rate limiting**: five attempts per fifteen minutes per IP, using
+- **Login rate limiting**: five attempts per fifteen minutes per IPv4
+  address or IPv6 /64 network (one subscriber holds a whole /64, so single
+  IPv6 addresses would be a fresh allowance per request), using
   the same core primitive (`lib/ratelimit.php`) the contact form uses — one
   implementation of "N attempts per window" in the codebase, not two.
 - **Audit log** at `_logs/admin/access.log`: time, IP, event, user agent.

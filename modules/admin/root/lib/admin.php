@@ -125,8 +125,9 @@ function admin_is_authenticated(): bool
  */
 function admin_attempt_login(string $password): string
 {
-    $ip    = client_ip();
-    $limit = ratelimit_check(ADMIN_RATE_SCOPE, $ip, ADMIN_LOGIN_ATTEMPTS, ADMIN_LOGIN_WINDOW);
+    $ip     = client_ip();      // logged as the visitor's own address
+    $bucket = client_bucket();  // counted per /64 for IPv6 — see lib/request.php
+    $limit  = ratelimit_check(ADMIN_RATE_SCOPE, $bucket, ADMIN_LOGIN_ATTEMPTS, ADMIN_LOGIN_WINDOW);
     if (!$limit['allowed']) {
         admin_log('login throttled', $ip);
         return 'throttled';
@@ -144,7 +145,7 @@ function admin_attempt_login(string $password): string
     session_regenerate_id(true);
     $now = time();
     $_SESSION[ADMIN_SESSION_KEY] = ['ok' => true, 'start' => $now, 'seen' => $now];
-    ratelimit_reset(ADMIN_RATE_SCOPE, $ip);
+    ratelimit_reset(ADMIN_RATE_SCOPE, $bucket);
     admin_log('login ok', $ip);
     return 'ok';
 }
