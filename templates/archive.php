@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 $h = fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
-$active_cat = (string) ($_GET['cat'] ?? '');
+$active_cat = request_string($_GET, 'cat');
 if ($active_cat !== '' && !in_array($active_cat, all_categories(), true)) {
     $active_cat = '';
 }

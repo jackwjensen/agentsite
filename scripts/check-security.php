@@ -55,6 +55,28 @@ foreach ($hostile as $i => $input) {
     }
 }
 
+// ── Errors are logged, never displayed ───────────────────────────────────
+// The base image has no php.ini, and PHP's built-in default prints every
+// warning — server paths included — into the page.
+$dockerfile = (string) file_get_contents(ROOT . '/Dockerfile');
+foreach (['php.ini-production', "'display_errors = Off'", "'log_errors = On'"] as $needle) {
+    if (!str_contains($dockerfile, $needle)) {
+        $fail('errors', "Dockerfile no longer contains $needle");
+    }
+}
+
+// ── Array-valued parameters read as absent ───────────────────────────────
+if (request_string(['cat' => ['x']], 'cat') !== '' || request_string(['a' => 'b'], 'a') !== 'b') {
+    $fail('input', 'request_string() lets a non-string value through');
+}
+foreach (glob(ROOT . '/{templates,modules/*/root/templates,modules/*/root/lib}/{*,*/*,*/*/*}.php', GLOB_BRACE) ?: [] as $file) {
+    // A cast of a raw request value is the warning (or TypeError) the helper
+    // exists to prevent.
+    if (preg_match('/\(string\)\s*\(?\s*\$_(GET|POST|REQUEST|COOKIE)\[/', (string) file_get_contents($file)) === 1) {
+        $fail('input', substr($file, strlen(ROOT) + 1) . ' casts a raw request value — use request_string()');
+    }
+}
+
 if ($problems !== []) {
     foreach ($problems as $problem) {
         echo $problem, "\n";

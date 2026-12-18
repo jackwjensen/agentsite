@@ -5,8 +5,19 @@ FROM php:8.5-fpm-alpine
 
 RUN apk add --no-cache nginx supervisor
 
-# Don't advertise the PHP version in response headers.
-RUN echo "expose_php = Off" > /usr/local/etc/php/conf.d/hardening.ini
+# The image ships WITHOUT a php.ini, which means PHP's compiled-in defaults —
+# display_errors = On among them: every warning, with the server's file
+# paths, printed into the page a visitor sees. Start from the production
+# ini, then state the settings that matter explicitly so a later edit of the
+# base file cannot silently undo them. Errors still reach `docker logs`
+# (log_errors; the image's FPM pool sends worker errors to stderr).
+RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+ && printf '%s\n' \
+      'expose_php = Off' \
+      'display_errors = Off' \
+      'display_startup_errors = Off' \
+      'log_errors = On' \
+      > "$PHP_INI_DIR/conf.d/hardening.ini"
 
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisord.conf

@@ -43,6 +43,16 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   the name or subject. The new `scripts/check-security.php` (in CI and
   `dev check`) proves no input can end the DATA block early. **Existing
   sites:** re-install contact-form.
+- **PHP printed its errors into the page.** The base image ships without a
+  `php.ini`, so PHP's built-in `display_errors = On` applied in production:
+  any warning showed visitors the server's file paths, and `?cat[]=1` on the
+  archive was enough to trigger one. The Dockerfile now starts from
+  `php.ini-production` and states `display_errors = Off` and
+  `log_errors = On`; errors go to `docker logs`. Request parameters are read
+  through the new `request_string()`, so an array where a string was
+  expected reads as absent instead of raising a warning or a `TypeError`.
+  **Existing sites:** pull, rebuild (`docker compose build --pull`), and
+  re-install admin, contact-form and newsletter if you use them.
 
 **Changed**
 

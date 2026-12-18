@@ -151,5 +151,6 @@ and each instruction covers exactly one action.
 | A translation link is missing | The counterpart file does not exist. Same filename, other language directory. |
 | `config key not found: …` | `config/site.php` is missing a key the code needs. The message names it. |
 | Image looks wrong or CI fails on it | Run `scripts/optimize-images.sh` (or `.ps1`), then `./dev.sh check`. |
+| A blank or half-rendered page, no error shown | PHP errors are logged, never printed into the page (a visitor would see your server's file paths). Read them with `./dev.sh logs`. After pulling this change, rebuild once: `docker compose up --build -d`. |
 | A module's page 404s | The container has not restarted since the install: `docker compose up -d`. |
 | Changes not showing | Hard-refresh: assets are cached for a year and versioned by file time. |

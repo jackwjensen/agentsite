@@ -17,9 +17,9 @@ $confirm_link = '';
 $is_confirm   = ($route ?? '') === 'newsletter_confirm';
 
 if ($is_confirm) {
-    $email  = (string) ($_GET['email'] ?? '');
-    $token  = (string) ($_GET['token'] ?? '');
-    $action = (string) ($_GET['action'] ?? 'confirm');
+    $email  = request_string($_GET, 'email');
+    $token  = request_string($_GET, 'token');
+    $action = request_string($_GET, 'action', 'confirm');
 
     if ($action === 'unsubscribe') {
         $ok = newsletter_unsubscribe($email, $token, $lang);
@@ -31,7 +31,7 @@ if ($is_confirm) {
         $notice_kind = $ok ? 'ok' : 'error';
     }
 } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $result = newsletter_signup((string) ($_POST['email'] ?? ''), $lang);
+    $result = newsletter_signup(request_string($_POST, 'email'), $lang);
     switch ($result) {
         case 'pending':
             $notice      = t('newsletter_check_inbox');
@@ -40,7 +40,7 @@ if ($is_confirm) {
             // link, so it is shown here in development. See MODULE.md — in
             // production you email it instead.
             if (getenv('APP_DEBUG')) {
-                $confirm_link = newsletter_confirm_url((string) $_POST['email'], $lang);
+                $confirm_link = newsletter_confirm_url(request_string($_POST, 'email'), $lang);
             }
             break;
         case 'already':

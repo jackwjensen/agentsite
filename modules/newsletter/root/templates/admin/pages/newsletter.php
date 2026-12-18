@@ -22,8 +22,8 @@ $h = fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 
 // Export is a POST, not a GET link: it is a bulk read of personal data, so
 // it carries the CSRF token like every other admin action.
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['action'] ?? '') === 'export') {
-    if (!admin_csrf_valid($_POST['csrf'] ?? null)) {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && request_string($_POST, 'action') === 'export') {
+    if (!admin_csrf_valid(request_string($_POST, 'csrf'))) {
         http_response_code(400);
         echo '<p class="form-notice form-notice-error">' . $h(t('admin_error_csrf')) . '</p>';
         return;

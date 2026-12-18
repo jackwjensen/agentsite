@@ -81,12 +81,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     // `!== ''` rather than `!empty()`: empty('0') is TRUE in PHP, so a bot
     // that filled the honeypot with the single character "0" would walk
     // straight past this layer.
+    // An array-valued honeypot is filled too: only a script sends one.
     if (($_POST['order_ref'] ?? '') !== '') {
         $reject_as_bot('honeypot');
     }
 
     // Layer 2: HMAC time token. Missing, forged or sub-3-second submissions.
-    $token_state = spam_verify_token((string) ($_POST['t'] ?? ''));
+    $token_state = spam_verify_token(request_string($_POST, 't'));
     if ($token_state !== 'ok') {
         $reject_as_bot('token:' . $token_state);
     }
@@ -95,7 +96,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     // event (mousemove / touch / key / pointer). A headless bot that does not
     // simulate input never sets it. No-JS humans get the <noscript> mailto
     // fallback below.
-    if (($_POST['hb'] ?? '') !== '1') {
+    if (request_string($_POST, 'hb') !== '1') {
         $reject_as_bot('no_human_signal');
     }
 
@@ -110,10 +111,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $rate_limited = true;
     }
 
-    $form_values['name']    = trim((string) ($_POST['name']    ?? ''));
-    $form_values['email']   = trim((string) ($_POST['email']   ?? ''));
-    $form_values['subject'] = trim((string) ($_POST['subject'] ?? ''));
-    $form_values['message'] = trim((string) ($_POST['message'] ?? ''));
+    $form_values['name']    = trim(request_string($_POST, 'name'));
+    $form_values['email']   = trim(request_string($_POST, 'email'));
+    $form_values['subject'] = trim(request_string($_POST, 'subject'));
+    $form_values['message'] = trim(request_string($_POST, 'message'));
 
     if (!$rate_limited) {
         // Name and subject are single-line fields: a control character in

@@ -249,6 +249,21 @@ function request_header(string $server_key, int $max_length = REQUEST_HEADER_MAX
 }
 
 /**
+ * One request parameter as a string: `request_string($_POST, 'email')`.
+ *
+ * PHP turns `?cat[]=x` into an array, and a `(string)` cast of an array is a
+ * warning ("Array to string conversion") — or, passed to a `string`
+ * parameter under strict_types, a TypeError and a 500. Either way a visitor
+ * chose the response. Anything that is not a string reads as $default, the
+ * same as a parameter that was never sent.
+ */
+function request_string(array $source, string $key, string $default = ''): string
+{
+    $value = $source[$key] ?? $default;
+    return is_string($value) ? $value : $default;
+}
+
+/**
  * Whether the request arrived over HTTPS, seen through a TLS-terminating
  * proxy: the proxy's X-Forwarded-Proto wins; a bare container connection
  * falls back to the request's own scheme.

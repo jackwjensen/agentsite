@@ -31,10 +31,10 @@ if ($admin_slug === 'logout') {
 
 // ── Login POST ───────────────────────────────────────────────────────────
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !admin_is_authenticated()) {
-    if (!admin_csrf_valid($_POST['csrf'] ?? null)) {
+    if (!admin_csrf_valid(request_string($_POST, 'csrf'))) {
         $login_error = t('admin_error_csrf');
     } else {
-        $result = admin_attempt_login((string) ($_POST['password'] ?? ''));
+        $result = admin_attempt_login(request_string($_POST, 'password'));
         if ($result === 'ok') {
             // Redirect after login so a refresh cannot repost the password.
             header('Location: ' . admin_url($admin_slug), true, 303);
