@@ -89,6 +89,48 @@ function send_contact_mail(
     );
 }
 
+/**
+ * A header value with every control character (CR and LF included) replaced
+ * by a space. Every value a visitor can influence passes through here, so no
+ * input can end a header line and start another — or, worse, end the DATA
+ * block and speak SMTP commands on our authenticated connection.
+ */
+function smtp_header_value(string $value): string
+{
+    return trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value));
+}
+
+/**
+ * The complete DATA payload — headers, blank line, body, terminating dot —
+ * exactly as it goes on the wire. A function of its own so the one property
+ * that matters can be checked without a mail server (scripts/check-security.php):
+ * whatever a visitor typed, the payload contains exactly one end-of-data line,
+ * the last one.
+ *
+ * The body is normalised so that EVERY line break is CRLF — lone CR and lone
+ * LF included. Normalising only "\r\n" left "\r.\r\n" intact, which some
+ * servers read as end-of-data (the "SMTP smuggling" family), and then
+ * dot-stuffing could not see the line, because it only looks after "\n".
+ */
+function smtp_data_payload(array $msg): string
+{
+    $headers = [
+        'From: "' . addslashes(smtp_header_value($msg['from_name'])) . '" <' . smtp_header_value($msg['from']) . '>',
+        'To: <' . smtp_header_value($msg['to']) . '>',
+        'Reply-To: <' . smtp_header_value($msg['reply_to']) . '>',
+        'Subject: ' . mb_encode_mimeheader(smtp_header_value($msg['subject'])),
+        'Date: ' . date('r'),
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: 8bit',
+    ];
+
+    $body = (string) preg_replace('/\r\n|\r|\n/', "\r\n", $msg['body']);
+    $body = (string) preg_replace('/^\./m', '..', $body);
+
+    return implode("\r\n", $headers) . "\r\n\r\n" . $body . "\r\n.";
+}
+
 function mailer_write_log(array $msg): void
 {
     $log_dir = ROOT . '/_logs/mail';
@@ -209,23 +251,7 @@ function smtp_send(array $cfg, array $msg, string &$debug_info = ''): bool
         $say('DATA');
         if ($expect(354, 'DATA') === false)      return false;
 
-        $headers = [
-            'From: "' . addslashes($msg['from_name']) . '" <' . $msg['from'] . '>',
-            'To: <' . $msg['to'] . '>',
-            'Reply-To: <' . $msg['reply_to'] . '>',
-            'Subject: ' . mb_encode_mimeheader($msg['subject']),
-            'Date: ' . date('r'),
-            'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: 8bit',
-        ];
-
-        // CRLF line endings; dot-stuff lines starting with "."
-        $body = str_replace("\r\n", "\n", $msg['body']);
-        $body = str_replace("\n", "\r\n", $body);
-        $body = preg_replace('/^\./m', '..', $body);
-
-        $say(implode("\r\n", $headers) . "\r\n\r\n" . $body . "\r\n.");
+        $say(smtp_data_payload($msg));
         if ($expect(250, 'message accepted') === false) return false;
 
         $say('QUIT');

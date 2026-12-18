@@ -58,6 +58,12 @@ jobs:
         # probably said, so a broken cross-reference is a correctness bug.
         run: php scripts/check-doc-links.php
 
+      - name: Security regressions
+        # Each check guards a hole that was real: SMTP command injection via
+        # the contact form, error display, Host-header poisoning, rate limits
+        # dodged by address rotation. Module code is checked from source.
+        run: php scripts/check-security.php
+
       - name: No raw <img> tags in templates or modules
         run: |
           if grep -rn --include='*.php' '<img' templates/ modules/ 2>/dev/null; then

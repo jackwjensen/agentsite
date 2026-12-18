@@ -33,6 +33,16 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   which its guard had let through. **Existing sites:** pull, and re-install
   contact-form if you use it. If your reverse proxy has a public address,
   add it to `own_infrastructure` in `config/trusted-hops.php`.
+- **contact-form: a lone CR could smuggle SMTP commands.** The mailer turned
+  only `\r\n` into line breaks before dot-stuffing, so `\r.\r\n` in a
+  visitor's subject or message reached the server intact — and some servers
+  read that as the end of the message, after which the rest is spoken as
+  SMTP commands on the site's authenticated connection (the "SMTP smuggling"
+  family). Every line break is now normalised to CRLF, every header value
+  has its control characters removed, and the form rejects a line break in
+  the name or subject. The new `scripts/check-security.php` (in CI and
+  `dev check`) proves no input can end the DATA block early. **Existing
+  sites:** re-install contact-form.
 
 **Changed**
 

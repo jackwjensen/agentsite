@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Security regression checks — objective, like every other CI gate here:
+ * each one answers "can a visitor do this?", never "is this the house style?".
+ * Runs identically locally (`php scripts/check-security.php`) and in CI.
+ * Exit 0 = clean, 1 = problems (one per line).
+ *
+ * Module code is loaded from its SOURCE under modules/<name>/root/, so the
+ * checks hold whether or not a module is installed in this copy.
+ *
+ * Each check exists because the hole it guards was real (security scan of
+ * 2026-12-18). Keep the check when you change the code it guards.
+ */
+
+define('ROOT', dirname(__DIR__));
+
+require ROOT . '/lib/config.php';
+require ROOT . '/lib/request.php';
+
+$problems = [];
+$fail = static function (string $check, string $what) use (&$problems): void {
+    $problems[] = "$check: $what";
+};
+
+// ── SMTP: no visitor input can end the DATA block or add a header ────────
+require ROOT . '/modules/contact-form/root/lib/mailer.php';
+
+$hostile = [
+    "subject\r\n.\r\nMAIL FROM:<a@b.test>\r\nRCPT TO:<c@d.test>",
+    "subject\r.\r\nRCPT TO:<c@d.test>",
+    "subject\n.\nRCPT TO:<c@d.test>",
+    "subject\r\nBcc: c@d.test",
+];
+foreach ($hostile as $i => $input) {
+    $payload = smtp_data_payload([
+        'to' => 'owner@example.test', 'from' => 'site@example.test', 'from_name' => "Site\r\nBcc: x@y.test",
+        'reply_to' => 'visitor@example.test', 'subject' => $input,
+        'body' => "Subject: $input\nMessage:\n$input\n.\n\r.\r\nend",
+    ]);
+    // A line consisting of a single "." ends DATA. Any line break counts,
+    // because some servers honour bare CR or bare LF as one.
+    $lines = preg_split('/\r\n|\r|\n/', $payload);
+    $dots  = array_keys($lines, '.', true);
+    if ($dots !== [count($lines) - 1]) {
+        $fail('smtp', "hostile input #$i produces an end-of-data line before the end of the payload");
+    }
+    if (preg_match('/(?<!\r)\n|\r(?!\n)/', $payload) === 1) {
+        $fail('smtp', "hostile input #$i leaves a bare CR or LF in the payload");
+    }
+    [$head] = explode("\r\n\r\n", $payload, 2);
+    if (preg_match('/^Bcc:/mi', $head) === 1) {
+        $fail('smtp', "hostile input #$i injects a header");
+    }
+}
+
+if ($problems !== []) {
+    foreach ($problems as $problem) {
+        echo $problem, "\n";
+    }
+    exit(1);
+}
+echo "Security checks passed.\n";

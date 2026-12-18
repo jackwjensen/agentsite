@@ -116,13 +116,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $form_values['message'] = trim((string) ($_POST['message'] ?? ''));
 
     if (!$rate_limited) {
-        if ($form_values['name'] === '' || mb_strlen($form_values['name']) > 100) {
+        // Name and subject are single-line fields: a control character in
+        // either (a line break above all) is never typed by a person, and the
+        // mailer turns them into headers. smtp_header_value() strips them
+        // anyway; rejecting here means the owner never receives a mangled one.
+        $single_line = static fn(string $s): bool => preg_match('/[\x00-\x1F\x7F]/', $s) !== 1;
+        if ($form_values['name'] === '' || mb_strlen($form_values['name']) > 100 || !$single_line($form_values['name'])) {
             $form_errors['name'] = t('contact_error_name');
         }
         if ($form_values['email'] === '' || !filter_var($form_values['email'], FILTER_VALIDATE_EMAIL)) {
             $form_errors['email'] = t('contact_error_email');
         }
-        if ($form_values['subject'] === '' || mb_strlen($form_values['subject']) > 200) {
+        if ($form_values['subject'] === '' || mb_strlen($form_values['subject']) > 200 || !$single_line($form_values['subject'])) {
             $form_errors['subject'] = t('contact_error_subject');
         }
         // The message is REQUIRED. It costs a serious sender nothing and

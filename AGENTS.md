@@ -77,6 +77,8 @@ which is:
 sh scripts/lint-php.sh
 php scripts/validate-content.php
 php scripts/check-image-budget.php
+php scripts/check-doc-links.php
+php scripts/check-security.php
 ```
 
 Then look at the actual site: load the pages you changed, in every language
