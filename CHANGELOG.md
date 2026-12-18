@@ -83,6 +83,9 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   days, so the link in last month's mailing failed), and the subscriber CSV
   export prefixes cells starting with `= + - @` so a spreadsheet cannot run
   them as formulas. **Existing sites:** re-install newsletter.
+- admin: **logout is a CSRF-protected POST.** It was a GET link, so any page
+  the owner visited could log them out. A GET to the logout URL is now a
+  404. **Existing sites:** re-install admin.
 
 **Changed**
 

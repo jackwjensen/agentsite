@@ -74,7 +74,20 @@
 }
 .admin-nav a:hover,
 .admin-nav a[aria-current="page"] { color: #fff; }
-.admin-logout { font-weight: 600; }
+/* Logout is a POST form (CSRF-protected); its button looks like the links. */
+.admin-logout-form { margin: 0; display: inline; }
+.admin-logout {
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 600;
+  color: #cfe4f5;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.admin-logout:hover,
+.admin-logout:focus-visible { color: #fff; }
 
 .admin-body {
   max-width: var(--wide-width);

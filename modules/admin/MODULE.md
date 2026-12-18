@@ -65,7 +65,8 @@ Until a hash exists, the login page says so and no password will work.
 - **Session id is regenerated on login**, so an id planted before sign-in
   cannot become an authenticated one.
 - **Two timeouts**: one hour idle, twelve hours absolute.
-- **CSRF token** on every POST.
+- **CSRF token** on every POST — logout included: it is a POST form, not a
+  link, so another site cannot log you out by sending you to the URL.
 - **Login rate limiting**: five attempts per fifteen minutes per IPv4
   address or IPv6 /64 network (one subscriber holds a whole /64, so single
   IPv6 addresses would be a fresh allowance per request), using

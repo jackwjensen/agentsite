@@ -23,7 +23,11 @@ $login_error  = '';
 $pages        = admin_pages();
 
 // ── Logout ───────────────────────────────────────────────────────────────
-if ($admin_slug === 'logout') {
+// A POST with the CSRF token, never a GET: a plain link let any page the
+// owner visited log them out with an <a> or a redirect. A GET to the logout
+// URL falls through and gets the same 404 as any unknown admin page.
+$is_post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+if ($admin_slug === 'logout' && $is_post && admin_csrf_valid(request_string($_POST, 'csrf'))) {
     admin_logout();
     header('Location: ' . admin_url(), true, 303);
     exit;
@@ -37,7 +41,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !admin_is_authenticated(
         $result = admin_attempt_login(request_string($_POST, 'password'));
         if ($result === 'ok') {
             // Redirect after login so a refresh cannot repost the password.
-            header('Location: ' . admin_url($admin_slug), true, 303);
+            // Back to the page asked for — only if it is a real page, so a
+            // login on /admin/logout/ does not land on a 404.
+            header('Location: ' . admin_url(isset($pages[$admin_slug]) ? $admin_slug : ''), true, 303);
             exit;
         }
         $login_error = $result === 'throttled' ? t('admin_error_throttled') : t('admin_error_password');
@@ -100,7 +106,10 @@ if ($admin_slug !== '' && $current === null) {
 <?php foreach ($pages as $page): ?>
       <a href="<?= $h(admin_url($page['slug'])) ?>"<?= $current !== null && $current['slug'] === $page['slug'] ? ' aria-current="page"' : '' ?>><?= $h(t($page['title_key'])) ?></a>
 <?php endforeach; ?>
-      <a class="admin-logout" href="<?= $h(admin_url('logout')) ?>"><?= $h(t('admin_logout')) ?></a>
+      <form class="admin-logout-form" method="post" action="<?= $h(admin_url('logout')) ?>">
+        <input type="hidden" name="csrf" value="<?= $h(admin_csrf_token()) ?>">
+        <button type="submit" class="admin-logout"><?= $h(t('admin_logout')) ?></button>
+      </form>
     </nav>
   </header>
 
