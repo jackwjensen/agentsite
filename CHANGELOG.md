@@ -114,6 +114,13 @@ The version in `VERSION` is what a module's `core_min` is checked against.
   [modules/admin/MODULE.md](modules/admin/MODULE.md).
 - New CI gate `scripts/check-security.php` (also in `dev check`): one
   objective check per hole fixed above.
+- **CI's module round-trip never checked cleanliness.** The CI container had
+  no git when `actions/checkout` ran, so it fetched a tarball with no
+  `.git`; every `git status` then failed, its empty output read as "clean",
+  and the step passed while installing newsletter (which pulls in admin)
+  left admin behind. git is now installed before checkout, the step fails if
+  the checkout is not a repository, and modules pulled in as dependencies
+  are uninstalled too, so the tree really does come back byte-identical.
 - contact-form module **v2**: the development mail catcher is now Mailpit
   (`axllent/mailpit:v1.31.5`, pinned) instead of MailHog (`:latest`, no
   release since 2020). The inbox stays at <http://127.0.0.1:1080> and SMTP

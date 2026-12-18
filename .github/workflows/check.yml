@@ -42,6 +42,14 @@ jobs:
     container: php:8.5-cli-alpine
 
     steps:
+      # git BEFORE checkout. Without a git binary in the container,
+      # actions/checkout falls back to downloading a tarball — no .git
+      # directory — and every later `git status` fails with "not a git
+      # repository". The round-trip's cleanliness test read that empty output
+      # as "clean" and passed for months while newsletter left admin behind.
+      - name: Install git
+        run: apk add --no-cache git > /dev/null
+
       # Pinned to a commit, not a tag: a tag can be moved to other code, a
       # commit cannot. Dependabot updates the SHA and the comment together.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,8 +84,10 @@ jobs:
 
       - name: Module install round-trip
         run: |
-          apk add --no-cache git > /dev/null
           git config --global --add safe.directory "$(pwd)"
+          # The cleanliness test below is only as good as git's view of the
+          # tree: if this is not a repository, fail rather than pass blind.
+          git rev-parse --git-dir > /dev/null || { echo "::error::Checkout is not a git repository; the round-trip cannot check cleanliness."; exit 1; }
           if [ ! -d modules ] || [ -z "$(ls -A modules 2>/dev/null)" ]; then
             echo "No modules to test."
             exit 0
@@ -90,9 +100,16 @@ jobs:
             sh scripts/lint-php.sh            || { echo "::error::$name breaks php -l";   status=1; }
             php scripts/validate-content.php  || { echo "::error::$name breaks validation"; status=1; }
             php scripts/module.php uninstall "$name" --yes || { echo "::error::$name failed to uninstall"; status=1; }
-            if [ -n "$(git status --porcelain)" ]; then
+            # A module that `requires` another installs it too (newsletter
+            # brings admin). Remove whatever is still installed, newest first,
+            # so the tree can come back byte-identical.
+            for dep in $(php -r '$m = json_decode((string) file_get_contents("config/modules.json"), true); echo implode(" ", array_reverse(array_keys(is_array($m) ? $m : [])));'); do
+              php scripts/module.php uninstall "$dep" --yes || { echo "::error::$dep (installed for $name) failed to uninstall"; status=1; }
+            done
+            porcelain="$(git status --porcelain)" || { echo "::error::git status failed"; exit 1; }
+            if [ -n "$porcelain" ]; then
               echo "::error::$name did not clean up after itself:"
-              git status --porcelain
+              echo "$porcelain"
               git checkout -- . 2>/dev/null || true
               git clean -fd 2>/dev/null || true
               status=1
